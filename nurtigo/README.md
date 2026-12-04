@@ -9,6 +9,13 @@ Branch `nurtigo/v4.20.1` = upstream tag `v4.20.1` (EE, like `chatwoot/chatwoot:v
   type. Reason: attacker uploads hosted on chat.activtrades.nurtigo.io got the domain blacklisted (04/12/2026).
   Spec: `spec/models/attachment_spec.rb`, "active content validation on the website widget".
 
+- `fix(deps)`: rack 3.2.9, rack-protection 4.2.2, websocket-driver 0.9.2, websocket-extensions 0.3.0, oauth2 2.1.0
+  (Trivy CRITICAL/HIGH in upstream v4.20.1). Pre-existing spec failures, same on upstream: 2 in
+  `spec/controllers/devise/omniauth_callbacks_controller_spec.rb` (#omniauth_sucess).
+- `fix(deps)`: image_processing 2.2.2. With `variant_processor :vips`, ActiveStorage 8.0.5.2 does not validate
+  transformation names, so 1.12.2 dispatches any method named in a (signed) variation key, e.g. `instance_eval`
+  (verified locally). The key is signed with SECRET_KEY_BASE: keep it out of the repo.
+
 ## Publish
 
 `.github/workflows/nurtigo-publish.yml`: spec -> amd64 build + Trivy gate -> amd64/arm64 push to
