@@ -359,4 +359,38 @@ RSpec.describe Attachment do
       expect(attachment.errors[:file]).to include('size is too big')
     end
   end
+
+  describe 'active content validation on the website widget' do
+    def widget_attachment(filename, content_type)
+      attachment = message.attachments.new(account_id: message.account_id, file_type: :file)
+      attachment.file.attach(io: StringIO.new('content'), filename: filename, content_type: content_type, identify: false)
+      attachment
+    end
+
+    it 'uses a website widget inbox' do
+      expect(message.inbox.channel_type).to eq('Channel::WebWidget')
+    end
+
+    [
+      ['x.svg', 'image/svg+xml'],
+      ['x.png', 'image/svg+xml'],
+      ['x.svg', 'image/png'],
+      ['x.html', 'text/html'],
+      ['x.xhtml', 'application/xhtml+xml'],
+      ['evil.htm', 'application/octet-stream']
+    ].each do |filename, content_type|
+      it "rejects #{filename} declared as #{content_type}" do
+        attachment = widget_attachment(filename, content_type)
+
+        expect(attachment).not_to be_valid
+        expect(attachment.errors[:file]).to include('type not supported')
+      end
+    end
+
+    [%w[x.png image/png], %w[x.pdf application/pdf]].each do |filename, content_type|
+      it "accepts #{filename} declared as #{content_type}" do
+        expect(widget_attachment(filename, content_type)).to be_valid
+      end
+    end
+  end
 end

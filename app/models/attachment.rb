@@ -38,6 +38,9 @@ class Attachment < ApplicationRecord
   ].freeze
   ACCEPTABLE_FILE_EXTENSIONS = %w[pfx xml].freeze
   GENERIC_FILE_CONTENT_TYPES = %w[application/octet-stream].freeze
+  # Active content (scripts run when opened from our domain): never accept it from the widget.
+  BLOCKED_ACTIVE_CONTENT_TYPES = %w[image/svg+xml text/html application/xhtml+xml].freeze
+  BLOCKED_ACTIVE_FILE_EXTENSIONS = %w[svg svgz html htm xhtml shtml].freeze
   belongs_to :account
   belongs_to :message
   has_one_attached :file
@@ -199,6 +202,7 @@ class Attachment < ApplicationRecord
   end
 
   def validate_file_content_type(file_content_type)
+    return errors.add(:file, 'type not supported') if active_content?(file_content_type)
     return if media_file?(file_content_type) || ACCEPTABLE_FILE_TYPES.include?(file_content_type)
     return if generic_file_content_type?(file_content_type) && ACCEPTABLE_FILE_EXTENSIONS.include?(file_extension)
 
@@ -210,6 +214,10 @@ class Attachment < ApplicationRecord
     limit_mb = 40 if limit_mb <= 0
 
     errors.add(:file, 'size is too big') if byte_size > limit_mb.megabytes
+  end
+
+  def active_content?(file_content_type)
+    BLOCKED_ACTIVE_CONTENT_TYPES.include?(file_content_type.to_s.downcase) || BLOCKED_ACTIVE_FILE_EXTENSIONS.include?(file_extension)
   end
 
   def media_file?(file_content_type)
